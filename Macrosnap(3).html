@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MacroSnap — Label Scanner</title><style>
+*{box-sizing:border-box}body{margin:0;background:#050a1a;color:#eee;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:90px}
+header{padding:16px 16px 8px;position:sticky;top:0;background:#050a1a;z-index:5}h1{margin:0;font-size:24px}h1 span{color:#00d4ff}.sub{color:#aaa;font-size:13px;margin-top:4px}
+.card{background:#0b1533;border:1px solid #1a2f5e;border-radius:16px;padding:14px;margin:12px 16px}.row{display:flex;gap:8px;flex-wrap:wrap}.pill{flex:1;background:#12244a;border:1px solid #333;border-radius:12px;padding:10px;text-align:center}.pill b{font-size:20px;display:block}.pill small{color:#aaa}
+label{font-size:12px;color:#aaa;display:block;margin:10px 0 4px}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #333;background:#0f2044;color:#fff;font-size:15px}input[type=file]{padding:8px}
+.btn{width:100%;padding:13px;border:0;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;margin-top:10px}.green{background:#00d4ff;color:#081026}.dark{background:#1a2f5e;color:#fff}.outline{background:transparent;border:1px solid #444;color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.bar{height:12px;background:#1a2f5e;border-radius:99px;overflow:hidden;margin:8px 0}.fill{height:100%;background:#00d4ff;width:0%;transition:.4s}
+.tag{display:inline-block;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:700}.bulk{background:#fef08a;color:#081026}.cut{background:#7dd3fc;color:#081026}.maintain{background:#c4b5fd;color:#081026}
+#preview{width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:none;margin-top:10px}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #12244a;font-size:14px}.item small{color:#aaa;display:block}
+.advice{background:#0a2444;border:1px solid #ff2e88;border-radius:12px;padding:12px;font-size:14px;line-height:1.5}
+.hidden{display:none}.center{text-align:center}.big{font-size:32px;font-weight:900}.muted{color:#aaa;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#081026;border-top:1px solid #1a2f5e;display:flex;padding:8px}nav button{flex:1;background:transparent;border:0;color:#aaa;padding:10px;font-weight:700}nav button.on{color:#00d4ff}
+
+/* JINX: electric blue main, pink hints */
+body{background:linear-gradient(180deg,#050a1a,#0b1533 60%,#050a1a)}
+h1{color:#00d4ff;text-shadow:0 0 18px rgba(0,212,255,.8)}
+h1 span{color:#ff2e88;text-shadow:0 0 18px rgba(255,46,136,.8)}
+.card{border-color:#00d4ff;box-shadow:0 0 22px rgba(0,212,255,.18),0 0 10px rgba(255,46,136,.12)}
+.pill{border-color:#00d4ff}.pill b{color:#00d4ff}.pill small{color:#ff9ecf}
+.bar{background:#12244a}.fill{background:linear-gradient(90deg,#00d4ff,#0090ff 80%,#ff2e88 100%)}
+.btn.green{background:linear-gradient(135deg,#00d4ff,#0090ff 80%,#ff2e88 100%);color:#fff;box-shadow:0 0 18px rgba(0,212,255,.55)}
+.btn.dark{background:#12244a;color:#7ee7ff;border:1px solid #00d4ff}
+nav button.on{color:#00d4ff;text-shadow:0 0 12px rgba(0,212,255,.8)}
+input:focus,select:focus{outline:2px solid #00d4ff;border-color:#ff2e88}
+</style></head><body>
+<header><h1>Jinx<span>Macro</span> 💙 📸</h1><div class="sub">Snap a label • Get macros • Blow up your goal 💙💖</div></header>
+
+<div id="page-home">
+<div class="card">
+<div class="row" style="justify-content:space-between;align-items:center"><b>Today — <span id="todayLabel"></span></b><span id="goalTag" class="tag maintain">SET GOAL</span></div>
+<div class="big"><span id="totalCal">0</span> <span style="font-size:16px;color:#aaa">/ <span id="goalCal">2200</span> kcal</span></div>
+<div class="bar"><div id="calBar" class="fill"></div></div>
+<div class="grid3">
+<div class="pill"><small>Protein</small><b id="totalP">0g</b></div>
+<div class="pill"><small>Carbs</small><b id="totalC">0g</b></div>
+<div class="pill"><small>Fat</small><b id="totalF">0g</b></div>
+</div>
+<div class="muted" id="remaining" style="margin-top:8px"></div>
+<div id="congrats" class="hidden" style="margin-top:10px;background:#00d4ff;color:#081026;padding:12px;border-radius:12px;font-weight:800;text-align:center">🎉 Goal reached! Nice work — stay hydrated and keep it consistent.</div>
+</div>
+
+<div class="card"><b>🎯 Daily Goal</b>
+<label>Goal calories (kcal)</label><input id="goalInput" type="number" value="2200" oninput="liveGoal()">
+<div class="grid3" style="margin-top:10px">
+<button class="btn dark" onclick="setGoalPreset(1800,'Cutting')">Cutting</button>
+<button class="btn dark" onclick="setGoalPreset(2200,'Maintain')">Maintain</button>
+<button class="btn dark" onclick="setGoalPreset(2800,'Bulking')">Bulking</button>
+</div>
+<label>Your mode</label><select id="mode" onchange="liveGoal()"><option>Bulking</option><option>Cutting</option><option>Maintain</option></select>
+<label>Protein target (g) — optional</label><input id="proteinGoal" type="number" placeholder="e.g. 140">
+<button class="btn green" id="saveGoalBtn" type="button" onclick="saveGoal()">Save Goal</button><div id="goalSaved" style="display:none;padding:10px;border-radius:10px;font-weight:800;text-align:center;margin-top:10px"></div>
+<div class="advice" id="goalAdvice" style="margin-top:10px"></div>
+</div>
+
+<div class="card"><b>📋 Today's Log</b><div id="log"></div><button class="btn outline" onclick="clearToday()">Clear today</button></div>
+</div>
+
+<div id="page-scan" class="hidden">
+<div class="card">
+<b>1. Snap / Upload Label</b>
+<input type="file" id="photo" accept="image/*" capture="environment">
+<img id="preview">
+<p class="muted">Tip: Fill the frame with the nutrition table. Good light helps. If auto-read misses, just type the numbers below — it takes 20 seconds.</p>
+<button class="btn dark" onclick="tryOCR()">✨ Try Auto-Read Label (OCR)</button><div id="ocrStatus" class="muted"></div>
+</div>
+
+<div class="card"><b>2. Label Values — Per Serving As Printed</b>
+<div class="grid2">
+<div><label>Serving size (g / ml)</label><input id="servingSize" type="number" value="30"></div>
+<div><label>Servings in pack</label><input id="servingsInPack" type="number" value="1" step="0.5"></div>
+</div>
+<label>Energy — enter ONE (other auto-fills)</label>
+<div class="grid2"><input id="kj" type="number" placeholder="kJ per serving e.g. 2100" oninput="fromKJ()"><input id="kcal" type="number" placeholder="kcal per serving e.g. 502" oninput="fromKcal()"></div>
+<div class="grid3">
+<div><label>Protein (g)</label><input id="protein" type="number" value="0"></div>
+<div><label>Carbs (g)</label><input id="carbs" type="number" value="0"></div>
+<div><label>Fat (g)</label><input id="fat" type="number" value="0"></div>
+</div>
+<div class="grid3">
+<div><label>Sugar (g)</label><input id="sugar" type="number" value="0"></div>
+<div><label>Fibre (g)</label><input id="fibre" type="number" value="0"></div>
+<div><label>Sodium (mg)</label><input id="sodium" type="number" value="0"></div>
+</div>
+<label>Food name</label><input id="foodName" placeholder="e.g. Simba Chips 125g">
+</div>
+
+<div class="card"><b>3. How Much Did You Eat?</b>
+<label>Servings eaten</label><input id="servingsEaten" type="number" value="1" step="0.25" min="0" oninput="calc()">
+<div class="row" style="margin-top:8px"><button class="btn dark" onclick="setServings(0.5)">½ serving</button><button class="btn dark" onclick="setServings(1)">1 serving</button><button class="btn dark" onclick="setServings(2)">2 servings</button></div>
+<button class="btn dark" onclick="eatWholePack()">🍟 Eat Whole Pack</button>
+<div style="margin-top:14px"><b>Result for what you ate:</b></div>
+<div class="grid3" style="margin-top:8px">
+<div class="pill"><small>Calories</small><b id="resCal">0</b></div>
+<div class="pill"><small>Protein</small><b id="resP">0g</b></div>
+<div class="pill"><small>Carbs</small><b id="resC">0g</b></div>
+</div>
+<div class="grid3" style="margin-top:8px">
+<div class="pill"><small>Fat</small><b id="resF">0g</b></div>
+<div class="pill"><small>Sugar</small><b id="resSugar">0g</b></div>
+<div class="pill"><small>kJ</small><b id="resKJ">0</b></div>
+</div>
+<div class="advice" id="foodAdvice" style="margin-top:12px">Enter values to get bulking / cutting advice.</div>
+<button class="btn green" onclick="addToDay()">➕ Add This To Today's Total</button>
+<button class="btn outline" onclick="justCalculate()">Just Calculate — Don't Add</button>
+</div>
+
+<div class="card"><b>Whole Pack vs Per Serving</b><div id="packCompare" class="muted"></div></div>
+</div>
+
+<div id="page-guide" class="hidden">
+<div class="card"><b>How It Works</b><p class="muted" style="line-height:1.6">1 kJ = 0.239 kcal &nbsp;•&nbsp; 1 kcal = 4.184 kJ<br>Protein & Carbs = 4 kcal/g &nbsp;•&nbsp; Fat = 9 kcal/g<br><br><b>Bulking:</b> Aim for a small surplus (+200-400 kcal over maintenance), protein 1.6-2.2g per kg bodyweight, don't fear carbs.<br><br><b>Cutting:</b> Aim for a small deficit (-300-500 kcal), keep protein high to keep muscle, prioritise fibre + volume foods.<br><br>This app stores everything on your phone only (localStorage). No account, no internet needed after load, except OCR which loads once.</p></div>
+<div class="card"><b>Quick Estimator</b><label>Bodyweight (kg)</label><input id="bw" type="number" value="65"><button class="btn green" onclick="estimate()">Estimate My Targets</button><div id="estOut" style="margin-top:10px"></div></div>
+</div>
+
+<nav><button id="navHome" class="on" onclick="show('home')">🏠 Today</button><button id="navScan" onclick="show('scan')">📸 Scan</button><button id="navGuide" onclick="show('guide')">📖 Guide</button></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+let state=JSON.parse(localStorage.getItem('macrosnap')||'{"goal":2200,"mode":"Maintain","proteinGoal":140,"log":[]}');
+let todayKey=new Date().toDateString();
+if(state.date!==todayKey){state.log=[];state.date=todayKey}
+function save(){localStorage.setItem('macrosnap',JSON.stringify(state));render()}
+function show(p){['home','scan','guide'].forEach(x=>{document.getElementById('page-'+x).classList.toggle('hidden',x!==p);document.getElementById('nav'+x[0].toUpperCase()+x.slice(1)).classList.toggle('on',x===p)})}
+function setGoalPreset(c,m){document.getElementById('goalInput').value=c;document.getElementById('mode').value=m;saveGoal()}
+function liveGoal(){var g=parseInt(document.getElementById('goalInput').value,10);if(g&&g>=500&&g<=8000){state.goal=g}state.mode=document.getElementById('mode').value;state.proteinGoal=+document.getElementById('proteinGoal').value||0;try{localStorage.setItem('macrosnap',JSON.stringify(state))}catch(e){}var gc=document.getElementById('goalCal');if(gc)gc.textContent=state.goal;var gt=document.getElementById('goalTag');if(gt){gt.textContent=state.mode.toUpperCase()+' • '+state.goal+' KCAL';gt.className='tag '+(state.mode==='Bulking'?'bulk':state.mode==='Cutting'?'cut':'maintain')}var ga=document.getElementById('goalAdvice');if(ga)ga.textContent=state.mode+' — aim '+state.goal+' kcal.';var rem=document.getElementById('remaining');if(rem){var t=0;state.log.forEach(function(x){t+=x.cal||0});rem.textContent=t>=state.goal?'Over by '+Math.round(t-state.goal)+' kcal.':Math.round(state.goal-t)+' kcal left today.'}}
+function saveGoal(){var raw=document.getElementById('goalInput').value;var g=parseInt(raw,10);var box=document.getElementById('goalSaved');if(!g||g<500||g>8000){if(box){box.style.display='block';box.style.background='#ff2e88';box.style.color='#fff';box.textContent='Type a goal between 500 and 8000 first — you typed: '+(raw||'nothing')}return}liveGoal();if(box){box.style.display='block';box.style.background='#00d4ff';box.style.color='#0d0218';box.textContent='Saved! Goal is now '+state.goal+' kcal • '+state.mode}render()}
+function fromKJ(){let kj=+document.getElementById('kj').value||0;document.getElementById('kcal').value=Math.round(kj*0.239);calc()}
+function fromKcal(){let k=+document.getElementById('kcal').value||0;document.getElementById('kj').value=Math.round(k*4.184);calc()}
+function setServings(v){document.getElementById('servingsEaten').value=v;calc()}
+function eatWholePack(){let n=+document.getElementById('servingsInPack').value||1;document.getElementById('servingsEaten').value=n;calc()}
+function getVals(){let e=+document.getElementById('servingsEaten').value||0;return{cal:(+document.getElementById('kcal').value||0)*e,p:(+document.getElementById('protein').value||0)*e,c:(+document.getElementById('carbs').value||0)*e,f:(+document.getElementById('fat').value||0)*e,s:(+document.getElementById('sugar').value||0)*e,kj:(+document.getElementById('kj').value||0)*e}}
+function calc(){
+let v=getVals(),serv=+document.getElementById('servingsEaten').value||0,pack=+document.getElementById('servingsInPack').value||1;
+document.getElementById('resCal').textContent=Math.round(v.cal);document.getElementById('resP').textContent=v.p.toFixed(1)+'g';document.getElementById('resC').textContent=v.c.toFixed(1)+'g';document.getElementById('resF').textContent=v.f.toFixed(1)+'g';document.getElementById('resSugar').textContent=v.s.toFixed(1)+'g';document.getElementById('resKJ').textContent=Math.round(v.kj);
+let perCal=+document.getElementById('kcal').value||0;
+document.getElementById('packCompare').innerHTML=`Per serving: <b>${perCal} kcal</b> • Whole pack (${pack} servings): <b>${Math.round(perCal*pack)} kcal</b> • Protein whole pack: <b>${((+document.getElementById('protein').value||0)*pack).toFixed(1)}g</b> • Fat whole pack: <b>${((+document.getElementById('fat').value||0)*pack).toFixed(1)}g</b>`;
+let mode=state.mode,advice='';
+if(perCal===0)advice='Enter values to get advice.';
+else if(mode==='Bulking'){advice = v.cal>500?`🔥 High-calorie pick for bulking — ${Math.round(v.cal)} kcal helps hit surplus. Pair with protein to make it count.`:`Good for bulking if it helps you reach surplus. You still need ${state.goal} kcal today. Add protein-rich foods alongside.`}
+else if(mode==='Cutting'){advice = perCal>350?`⚠️ Dense for cutting — ${Math.round(v.cal)} kcal for ${serv} serving(s). Keep portion to 0.5-1 serving or save it for after training.`:`✅ Cutting-friendly portion — ${Math.round(v.cal)} kcal. High fibre / protein makes it even better for staying full.`}
+else advice=`Balanced choice for maintenance. ${Math.round(v.cal)} kcal is ${(v.cal/state.goal*100).toFixed(0)}% of your daily goal.`;
+if(v.p>0 && v.p<10 && mode!=='Maintain')advice+=` Protein is low (${v.p.toFixed(1)}g) — add chicken, eggs, tuna, beans or yoghurt with this.`;
+document.getElementById('foodAdvice').textContent=advice;
+}
+function addToDay(){let v=getVals();let name=document.getElementById('foodName').value||'Unnamed food';if(!v.cal){document.getElementById('goalSaved')&&(document.getElementById('goalSaved').style.display='block',document.getElementById('goalSaved').textContent='Enter calories first');return}state.log.push({name, ...v, servings:+document.getElementById('servingsEaten').value||1, time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})});save();show('home');alert('Added: '+name+' — '+Math.round(v.cal)+' kcal')}
+function justCalculate(){calc();alert('Calculated — not added to today. Tap Add To Today if you want it counted.')}
+function clearToday(){if(confirm('Clear today?')){state.log=[];save()}}
+function estimate(){let bw=+document.getElementById('bw').value||65;let maint=Math.round(bw*33);document.getElementById('estOut').innerHTML=`Maintenance ~ <b>${maint} kcal</b><br>Cutting ~ <b>${maint-400} kcal</b> • Protein ${Math.round(bw*2)}g<br>Bulking ~ <b>${maint+300} kcal</b> • Protein ${Math.round(bw*1.8)}g<br><span class="muted">Rough guide only — adjust after 2 weeks of tracking.</span>`}
+document.getElementById('photo').addEventListener('change',e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=ev=>{let img=document.getElementById('preview');img.src=ev.target.result;img.style.display='block'};r.readAsDataURL(f)});
+async function tryOCR(){let img=document.getElementById('preview');if(!img.src){alert('Take a photo first');return}document.getElementById('ocrStatus').textContent='Reading label… (10-20 sec first time)';try{let {data:{text}}=await Tesseract.recognize(img.src,'eng');document.getElementById('ocrStatus').textContent='OCR text: '+text.slice(0,300);let nums=text.match(/[\d.,]+/g)||[];alert('OCR found text. Check below — auto-fill is best-effort. Copy numbers from label if needed.\n\n'+text.slice(0,500))}catch(e){document.getElementById('ocrStatus').textContent='OCR failed — type numbers manually.'}}
+function render(){
+document.getElementById('todayLabel').textContent=new Date().toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'});
+document.getElementById('goalInput').value=state.goal;document.getElementById('mode').value=state.mode;document.getElementById('proteinGoal').value=state.proteinGoal||'';
+let t={cal:0,p:0,c:0,f:0};state.log.forEach(x=>{t.cal+=x.cal;t.p+=x.p;t.c+=x.c;t.f+=x.f});
+document.getElementById('totalCal').textContent=Math.round(t.cal);document.getElementById('goalCal').textContent=state.goal;document.getElementById('totalP').textContent=t.p.toFixed(0)+'g';document.getElementById('totalC').textContent=t.c.toFixed(0)+'g';document.getElementById('totalF').textContent=t.f.toFixed(0)+'g';
+document.getElementById('calBar').style.width=Math.min(100,t.cal/state.goal*100)+'%';
+document.getElementById('remaining').textContent=t.cal>=state.goal?`Over by ${Math.round(t.cal-state.goal)} kcal — that's fine on bulk, on cut just stop here.`:`${Math.round(state.goal-t.cal)} kcal left today. Protein: ${t.p.toFixed(0)}g / ${state.proteinGoal||'—'}g`;
+document.getElementById('congrats').classList.toggle('hidden',!(t.cal>=state.goal&&t.cal>0));
+document.getElementById('goalTag').textContent=state.mode.toUpperCase()+' • '+state.goal+' KCAL';document.getElementById('goalTag').className='tag '+(state.mode==='Bulking'?'bulk':state.mode==='Cutting'?'cut':'maintain');
+document.getElementById('goalAdvice').textContent=state.mode==='Bulking'?`Bulking: aim ${state.goal} kcal, protein ~${state.proteinGoal||140}g. Small surplus beats dirty bulk.` : state.mode==='Cutting'?`Cutting: aim ${state.goal} kcal, keep protein high, fill up on fibre + veg.`:`Maintenance: aim ${state.goal} kcal, keep protein steady.`;
+document.getElementById('log').innerHTML=state.log.length?state.log.map((x,i)=>`<div class="item"><div><b>${x.name}</b><small>${x.servings} serving(s) • ${x.time} • P ${x.p.toFixed(1)}g C ${x.c.toFixed(1)}g F ${x.f.toFixed(1)}g</small></div><b>${Math.round(x.cal)} kcal</b></div>`).join(''):'<p class="muted">Nothing logged yet. Go scan something.</p>';
+calc();
+}
+var sg=document.getElementById('saveGoalBtn');if(sg)sg.addEventListener('click',function(e){e.preventDefault();saveGoal()});
+render();
+</script></body></html>
